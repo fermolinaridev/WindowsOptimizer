@@ -28,7 +28,9 @@ param(
     [ValidateSet('Menu', 'Diagnose', 'Recommended', 'Balanced', 'Gaming', 'Competitive', 'Restore', 'Snapshot', 'ListOptimizations', 'RestoreHardware', 'HardwareReport', 'HardwareMonitor')]
     [string] $Action = 'Menu',
     [switch] $DryRun,
-    [switch] $NonInteractive
+    [switch] $NonInteractive,
+    # Usa o menu numerado clássico em vez da tela de gerenciamento.
+    [switch] $ClassicMenu
 )
 
 $ErrorActionPreference = 'Continue'
@@ -37,9 +39,10 @@ $root = $PSScriptRoot
 if (-not $root) { $root = Split-Path -Parent $MyInvocation.MyCommand.Path }
 
 $moduleOrder = @('Core', 'Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark',
-    'HardwareSafety', 'Watchdog', 'HardwareMonitor', 'GPUOverclock', 'CPUOverclock', 'RAMTuning', 'FanControl', 'PowerControl', 'StressTest', 'AutoTuning', 'Undervolt', 'GameProfiles')
+    'HardwareSafety', 'Watchdog', 'HardwareMonitor', 'GPUOverclock', 'CPUOverclock', 'RAMTuning', 'FanControl', 'PowerControl', 'StressTest', 'AutoTuning', 'Undervolt', 'GameProfiles', 'UI')
 . (Join-Path $root 'modules\Core.ps1')
 Initialize-WOEnvironment -Root $root -DryRun:$DryRun -NonInteractive:$NonInteractive
+$global:WO.ClassicMenu = [bool]$ClassicMenu
 foreach ($m in $moduleOrder | Where-Object { $_ -ne 'Core' }) {
     $file = Join-Path $root "modules\$m.ps1"
     try { . $file }
@@ -364,57 +367,43 @@ function Show-WOOptimizationList {
     }
 }
 
-function Start-WOMenuLoop {
-    [void](Get-WOHardwareInfo)
-    # Recuperação após reinício inesperado durante ajuste/teste de hardware (nada é aplicado sem confirmação).
-    try { Test-WOHardwareRecovery } catch { Write-WOLog -Level WARNING -Message "Verificação de recuperação: $($_.Exception.Message)" }
+function Invoke-WOMenuItem {
+    param([Parameter(Mandatory)] $Item)
+    $global:WO.Results.Clear(); $global:WO.ManualNotes.Clear(); $global:WO.NotesShown = 0; $global:WO.RebootRequired = $false
+    Write-WOLog -Level INFO -Message "Menu: [$($Item.Key)] $($Item.Title)"
+    try { & $Item.Action }
+    catch {
+        Write-WOStatus -Status ERROR -Message "Erro inesperado: $($_.Exception.Message)" -NoRecord
+        Write-WOLog -Level ERROR -Message ($_ | Out-String)
+    }
+    if ($Item.Pause) { Wait-WOKey }
+}
+
+function Start-WOClassicMenu {
+    param([Parameter(Mandatory)] [object[]] $Items)
     while ($true) {
         Show-WOBanner
         Show-WOMainMenu
         $choice = Read-WOInput -Prompt 'Escolha uma opção:'
-        $global:WO.Results.Clear(); $global:WO.ManualNotes.Clear(); $global:WO.NotesShown = 0; $global:WO.RebootRequired = $false
-        $pause = $true
-        try {
-            switch ($choice) {
-                { $_ -in '1', '01' } { Invoke-WOFullDiagnosis; break }
-                { $_ -in '2', '02' } { Invoke-WOProfile -Name Recommended; break }
-                { $_ -in '3', '03' } { Invoke-WOProfile -Name Gaming; break }
-                { $_ -in '4', '04' } { Invoke-WOProfile -Name Competitive; break }
-                { $_ -in '5', '05' } { Show-WONetworkMenu; $pause = $false; break }
-                { $_ -in '6', '06' } { Show-WOCpuMenu; $pause = $false; break }
-                { $_ -in '7', '07' } { Show-WOGpuMenu; $pause = $false; break }
-                { $_ -in '8', '08' } { Show-WOMemoryAnalysis; Invoke-WOModuleSelection -Module 'Memory' -Title 'Memória'; break }
-                { $_ -in '9', '09' } { Show-WOStorageMenu; $pause = $false; break }
-                '10' { Show-WODebloatMenu; $pause = $false; break }
-                '11' { Show-WOStartupManager; $pause = $false; break }
-                '12' { Invoke-WOModuleSelection -Title 'Otimização personalizada (todas as otimizações)'; break }
-                '13' { Show-WOCompareMenu; $pause = $false; break }
-                '14' { Show-WORestoreMenu; break }
-                '15' { Show-WOLogsMenu; break }
-                '16' { Show-WOSimulationMenu; break }
-                '17' { Start-WOMonitorMenu; break }
-                '18' { Show-WOGpuOverclockMenu; $pause = $false; break }
-                '19' { Show-WOCpuOverclockMenu; $pause = $false; break }
-                '20' { Show-WORamTuningMenu; $pause = $false; break }
-                '21' { Show-WOAutoOverclockMenu; break }
-                '22' { Show-WOUndervoltMenu; break }
-                '23' { Show-WOFanControlMenu; $pause = $false; break }
-                '24' { Show-WOPowerControlMenu; $pause = $false; break }
-                '25' { Show-WOHardwareProfilesMenu; $pause = $false; break }
-                '26' { Show-WOStressTestMenu; $pause = $false; break }
-                '27' { Show-WOGameProfilesMenu; $pause = $false; break }
-                '28' { Show-WOBenchmarkCompareMenu; break }
-                '29' { Show-WOHardwareRestoreMenu; break }
-                '30' { Show-WOCompatibilityReport; break }
-                { $_ -in '0', '00' } { Write-WOLog -Level INFO -Message 'Encerrado pelo usuário.'; return }
-                default { Write-Host '  Opção inválida.' -ForegroundColor Yellow; Start-Sleep -Milliseconds 700; $pause = $false }
-            }
-        } catch {
-            Write-WOStatus -Status ERROR -Message "Erro inesperado: $($_.Exception.Message)" -NoRecord
-            Write-WOLog -Level ERROR -Message ($_ | Out-String)
-        }
-        if ($pause) { Wait-WOKey }
+        if ($choice -in '0', '00') { return }
+        $key = if ($choice -match '^\d{1,2}$') { $choice.PadLeft(2, '0') } else { $null }
+        $item = $Items | Where-Object { $_.Key -eq $key } | Select-Object -First 1
+        if (-not $item) { Write-Host '  Opção inválida.' -ForegroundColor Yellow; Start-Sleep -Milliseconds 700; continue }
+        Invoke-WOMenuItem -Item $item
     }
+}
+
+function Start-WOMenuLoop {
+    [void](Get-WOHardwareInfo)
+    # Recuperação após reinício inesperado durante ajuste/teste de hardware (nada é aplicado sem confirmação).
+    try { Test-WOHardwareRecovery } catch { Write-WOLog -Level WARNING -Message "Verificação de recuperação: $($_.Exception.Message)" }
+    $items = @(Get-WOMenuItems)
+    if (Test-WOTuiSupported -Layout (Get-WOTuiRows -Items $items)) {
+        $r = Start-WOTuiMenu -Items $items -Invoke { param($it) Invoke-WOMenuItem -Item $it }
+        if ($r -ne 'Classic') { Write-WOLog -Level INFO -Message 'Encerrado pelo usuário.'; return }
+    }
+    Start-WOClassicMenu -Items $items
+    Write-WOLog -Level INFO -Message 'Encerrado pelo usuário.'
 }
 
 # ---------------------------------------------------------------------------
