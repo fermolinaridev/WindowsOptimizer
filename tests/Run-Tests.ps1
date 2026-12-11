@@ -23,15 +23,16 @@ param([string] $Group, [switch] $SkipIntegration)
 $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
 . (Join-Path $PSScriptRoot 'TestCases.ps1')
+. (Join-Path $PSScriptRoot 'HardwareTestCases.ps1')
 
 $testRoot = New-WOTestRoot
 . (Join-Path $global:WOTestProjectRoot 'modules\Core.ps1')
 Initialize-WOEnvironment -Root $testRoot -NonInteractive -TestMode
-foreach ($m in 'Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark') {
+foreach ($m in $global:WOTestModules) {
     . (Join-Path $global:WOTestProjectRoot "modules\$m.ps1")
 }
 
-$cases = @(Get-WOTestCases)
+$cases = @(Get-WOTestCases) + @(Get-WOHardwareTestCases)
 if (-not $SkipIntegration) {
     $cases += @{ Group = 'Integração'; Name = 'Main.ps1 -Action ListOptimizations termina com código 0'; Test = {
             $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $global:WOTestProjectRoot 'Main.ps1') -Action ListOptimizations -NonInteractive 2>&1
@@ -60,6 +61,22 @@ if (-not $SkipIntegration) {
             Assert-Equal $before $after 'Registro inalterado'
             Assert-Equal $plan (Invoke-WONative -FilePath "$env:SystemRoot\System32\powercfg.exe" -Arguments @('/getactivescheme')).Text 'Plano de energia inalterado'
             Assert-Equal $sessionsBefore @(Get-ChildItem -LiteralPath $backupDir -Directory -ErrorAction SilentlyContinue).Count 'Nenhuma sessão de backup criada'
+        }
+    }
+}
+if (-not $SkipIntegration) {
+    $cases += @{ Group = 'Integração'; Name = 'Relatório de compatibilidade de hardware (somente leitura) termina com código 0'; Test = {
+            $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $global:WOTestProjectRoot 'Main.ps1') -Action HardwareReport -NonInteractive 2>&1
+            Assert-Equal 0 $LASTEXITCODE "Saída: $($out | Select-Object -Last 5)"
+            Assert-True (($out -join "`n") -match 'FULL SUPPORT|READ ONLY') 'Matriz exibida'
+        }
+    }
+    $cases += @{ Group = 'Integração'; Name = 'Restauração de hardware em simulação não altera o sistema'; Test = {
+            $before = (Invoke-WONative -FilePath "$env:SystemRoot\System32\powercfg.exe" -Arguments @('/getactivescheme')).Text
+            $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $global:WOTestProjectRoot 'Main.ps1') -Action RestoreHardware -DryRun -NonInteractive 2>&1
+            Assert-Equal 0 $LASTEXITCODE "Saída: $($out | Select-Object -Last 5)"
+            Assert-False (($out -join "`n") -match '\[SUCCESS') 'Nenhuma alteração em simulação'
+            Assert-Equal $before (Invoke-WONative -FilePath "$env:SystemRoot\System32\powercfg.exe" -Arguments @('/getactivescheme')).Text 'Plano inalterado'
         }
     }
 }

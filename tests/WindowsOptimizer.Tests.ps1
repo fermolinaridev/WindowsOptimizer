@@ -17,15 +17,16 @@ if ($pester -and $pester.Version.Major -ge 5) {
 
 . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
 . (Join-Path $PSScriptRoot 'TestCases.ps1')
+. (Join-Path $PSScriptRoot 'HardwareTestCases.ps1')
 $testRoot = New-WOTestRoot
 . (Join-Path $global:WOTestProjectRoot 'modules\Core.ps1')
 Initialize-WOEnvironment -Root $testRoot -NonInteractive -TestMode
-foreach ($m in 'Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark') {
+foreach ($m in $global:WOTestModules) {
     . (Join-Path $global:WOTestProjectRoot "modules\$m.ps1")
 }
 
 try {
-    foreach ($g in (Get-WOTestCases | Group-Object { $_.Group })) {
+    foreach ($g in (@(Get-WOTestCases) + @(Get-WOHardwareTestCases) | Group-Object { $_.Group })) {
         Describe "Windows Gaming Optimizer - $($g.Name)" {
             foreach ($c in $g.Group) {
                 It $c.Name {
