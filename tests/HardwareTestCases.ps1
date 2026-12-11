@@ -214,5 +214,31 @@ function Get-WOHardwareTestCases {
         Assert-Throws { Set-WOExternalToolPath -Name 'FurMark' -Path 'C:\nao\existe.exe' } 'Caminho inválido recusado'
     }
 
+    & $add 'Interface' 'Tabela de opções: 30 opções únicas (01-30) com descrição e ações que existem' {
+        $items = @(Get-WOMenuItems)
+        Assert-Equal 30 $items.Count 'Quantidade de opções'
+        Assert-Equal (1..30 | ForEach-Object { '{0:D2}' -f $_ }) @($items | ForEach-Object { $_.Key } | Sort-Object) 'Chaves 01-30 sem lacunas nem duplicatas'
+        $mainText = [IO.File]::ReadAllText((Join-Path $global:WOTestProjectRoot 'Main.ps1'))
+        foreach ($it in $items) {
+            Assert-True ($it.Help.Length -ge 20) "Opção $($it.Key) sem descrição"
+            $cmds = $it.Action.Ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ }
+            foreach ($c in $cmds) { Assert-True ((Get-Command $c -ErrorAction SilentlyContinue) -or $mainText -match "function $([regex]::Escape($c)) \{") "Opção $($it.Key) chama '$c', que não existe" }
+        }
+    }
+    & $add 'Interface' 'Layout da tela cabe em 120x30, navegação lateral e ajuste de texto' {
+        $layout = Get-WOTuiRows -Items @(Get-WOMenuItems)
+        Assert-Equal 30 $layout.Nav.Count 'Ordem de navegação'
+        Assert-True ((Get-WOTuiRequiredHeight $layout) -le 30) "Altura necessária $(Get-WOTuiRequiredHeight $layout) > 30"
+        $first = $layout.Nav | Where-Object { $_.Key -eq '01' }
+        Assert-Equal '17' (Find-WOTuiNeighbor -Layout $layout -Selected $first).Key 'Seta para a direita a partir de 01'
+        Assert-Equal '01' (Find-WOTuiNeighbor -Layout $layout -Selected ($layout.Nav | Where-Object { $_.Key -eq '17' })).Key 'Seta para a esquerda a partir de 17'
+        Assert-Equal 'abc   ' (Get-WOFitText 'abc' 6)
+        Assert-Equal 6 (Get-WOFitText 'abcdefghij' 6).Length 'Texto longo truncado na largura'
+        Assert-True ((Get-WOFitText 'abcdefghij' 6).EndsWith([string][char]0x2026)) 'Reticências'
+    }
+    & $add 'Interface' 'Sem console interativo a tela recua para o menu clássico' {
+        Assert-False (Test-WOTuiSupported -Layout (Get-WOTuiRows -Items @(Get-WOMenuItems))) 'Testes rodam com saída redirecionada e não interativos'
+    }
+
     return $cases
 }
