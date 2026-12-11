@@ -267,8 +267,9 @@ function Get-WOCim {
         if ($Filter) { $p.Filter = $Filter }
         return Get-CimInstance @p
     } catch {
+        # Não emite nada: @(Get-WOCim ...) fica vazio (e não com um elemento $null) quando a classe não existe.
         Write-WOLog -Level DEBUG -Message "CIM $Namespace/$ClassName indisponível: $($_.Exception.Message)"
-        return $null
+        return
     }
 }
 
