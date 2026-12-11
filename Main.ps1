@@ -25,7 +25,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Diagnose', 'Recommended', 'Balanced', 'Gaming', 'Competitive', 'Restore', 'Snapshot', 'ListOptimizations')]
+    [ValidateSet('Menu', 'Diagnose', 'Recommended', 'Balanced', 'Gaming', 'Competitive', 'Restore', 'Snapshot', 'ListOptimizations', 'RestoreHardware', 'HardwareReport', 'HardwareMonitor')]
     [string] $Action = 'Menu',
     [switch] $DryRun,
     [switch] $NonInteractive
@@ -36,7 +36,8 @@ $ProgressPreference = 'Continue'
 $root = $PSScriptRoot
 if (-not $root) { $root = Split-Path -Parent $MyInvocation.MyCommand.Path }
 
-$moduleOrder = @('Core', 'Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark')
+$moduleOrder = @('Core', 'Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark',
+    'HardwareSafety', 'Watchdog', 'HardwareMonitor', 'GPUOverclock', 'CPUOverclock', 'RAMTuning', 'FanControl', 'PowerControl', 'StressTest', 'AutoTuning', 'Undervolt', 'GameProfiles')
 . (Join-Path $root 'modules\Core.ps1')
 Initialize-WOEnvironment -Root $root -DryRun:$DryRun -NonInteractive:$NonInteractive
 foreach ($m in $moduleOrder | Where-Object { $_ -ne 'Core' }) {
@@ -175,8 +176,25 @@ function Show-WOMainMenu {
     Write-Host '  [14] Restaurar configurações originais' -ForegroundColor Gray
     Write-Host '  [15] Visualizar logs' -ForegroundColor Gray
     Write-Host '  [16] Simular otimizações sem aplicar alterações' -ForegroundColor Gray
+    Write-Host '  ---------------------------- HARDWARE ----------------------------' -ForegroundColor DarkCyan
+    Write-Host '  [17] Hardware Monitor - tempo real      [24] Power Limit Control' -ForegroundColor Gray
+    Write-Host '  [18] GPU Overclock                      [25] Hardware Performance Profiles' -ForegroundColor Gray
+    Write-Host '  [19] CPU Overclock                      [26] Stress Test' -ForegroundColor Gray
+    Write-Host '  [20] RAM Tuning                         [27] Game Profiles' -ForegroundColor Gray
+    Write-Host '  [21] Automatic Overclock Scanner        [28] Comparar benchmarks' -ForegroundColor Gray
+    Write-Host '  [22] Automatic Undervolt Scanner        [29] Restaurar configurações de hardware' -ForegroundColor Gray
+    Write-Host '  [23] Fan Control                        [30] Relatório de compatibilidade' -ForegroundColor Gray
     Write-Host '  [00] Sair' -ForegroundColor Gray
     Write-Host ''
+}
+
+function Show-WOHardwareRestoreMenu {
+    Write-WOHeader 'Restaurar configurações de hardware'
+    $sessions = @(Get-WOHardwareSessions)
+    Write-Host ("  Sessões de hardware com alterações pendentes de reversão: {0}" -f @($sessions | Where-Object { $_.Pending -gt 0 }).Count) -ForegroundColor Gray
+    foreach ($s in $sessions | Select-Object -First 10) { Write-Host ('   {0}  {1,-40} alterações {2,3}  pendentes {3,3}' -f $s.Id, $s.Reason, $s.Changes, $s.Pending) -ForegroundColor DarkGray }
+    if (Confirm-WOAction -Message 'Simular a restauração primeiro?') { Restore-WOHardwareDefaults -DryRun }
+    if (Confirm-WOAction -Message 'Restaurar agora as configurações de hardware originais (journal + padrões do driver)?') { Restore-WOHardwareDefaults }
 }
 
 function Invoke-WOFullDiagnosis {
@@ -348,6 +366,8 @@ function Show-WOOptimizationList {
 
 function Start-WOMenuLoop {
     [void](Get-WOHardwareInfo)
+    # Recuperação após reinício inesperado durante ajuste/teste de hardware (nada é aplicado sem confirmação).
+    try { Test-WOHardwareRecovery } catch { Write-WOLog -Level WARNING -Message "Verificação de recuperação: $($_.Exception.Message)" }
     while ($true) {
         Show-WOBanner
         Show-WOMainMenu
@@ -372,6 +392,20 @@ function Start-WOMenuLoop {
                 '14' { Show-WORestoreMenu; break }
                 '15' { Show-WOLogsMenu; break }
                 '16' { Show-WOSimulationMenu; break }
+                '17' { Start-WOMonitorMenu; break }
+                '18' { Show-WOGpuOverclockMenu; $pause = $false; break }
+                '19' { Show-WOCpuOverclockMenu; $pause = $false; break }
+                '20' { Show-WORamTuningMenu; $pause = $false; break }
+                '21' { Show-WOAutoOverclockMenu; break }
+                '22' { Show-WOUndervoltMenu; break }
+                '23' { Show-WOFanControlMenu; $pause = $false; break }
+                '24' { Show-WOPowerControlMenu; $pause = $false; break }
+                '25' { Show-WOHardwareProfilesMenu; $pause = $false; break }
+                '26' { Show-WOStressTestMenu; $pause = $false; break }
+                '27' { Show-WOGameProfilesMenu; $pause = $false; break }
+                '28' { Show-WOBenchmarkCompareMenu; break }
+                '29' { Show-WOHardwareRestoreMenu; break }
+                '30' { Show-WOCompatibilityReport; break }
                 { $_ -in '0', '00' } { Write-WOLog -Level INFO -Message 'Encerrado pelo usuário.'; return }
                 default { Write-Host '  Opção inválida.' -ForegroundColor Yellow; Start-Sleep -Milliseconds 700; $pause = $false }
             }
@@ -397,6 +431,9 @@ try {
         'Restore' { Show-WORestoreMenu }
         'Snapshot' { $s = New-WOSnapshot -Label 'cli'; Show-WOSnapshot -Snapshot $s.Data; Write-Host "  Salvo em: $($s.Path)" }
         'ListOptimizations' { Show-WOOptimizationList }
+        'RestoreHardware' { Restore-WOHardwareDefaults -DryRun:$DryRun }
+        'HardwareReport' { Show-WOCompatibilityReport }
+        'HardwareMonitor' { [void](Show-WOHardwareMonitor -DurationSec $(if ($NonInteractive) { 5 } else { 0 })) }
     }
     exit 0
 } catch {
