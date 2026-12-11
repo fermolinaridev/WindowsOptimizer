@@ -1,0 +1,30 @@
+{
+  "_comment": "Limites de segurança usados pelo watchdog, testes de estresse e scanners. WarnC = aviso; AbortC = interrupção imediata e reversão. Valores conservadores; podem ser REDUZIDOS pelo usuário. Limites detectados do hardware (ex.: limite de desaceleração da GPU via NVML) têm prioridade quando forem menores.",
+  "CpuWarnC": 90,
+  "CpuAbortC": 95,
+  "GpuWarnC": 83,
+  "GpuAbortC": 88,
+  "GpuHotspotAbortC": 105,
+  "VramAbortC": 100,
+  "NvmeAbortC": 75,
+  "GpuPowerAbortPercentOfMax": 103,
+  "FanMinimumPercent": 30,
+  "FanFailsafeTempC": 85,
+  "SensorTimeoutSeconds": 5,
+  "Scanner": {
+    "CoreOffsetStepMHz": 15,
+    "MemOffsetStepMHz": 50,
+    "CoreOffsetCapMHz": 250,
+    "MemOffsetCapMHz": 1000,
+    "StepTestSeconds": 60,
+    "ValidationSeconds": 900,
+    "PerformanceToleranceRatio": 0.01,
+    "SafetyMarginSteps": 1,
+    "UndervoltClockStepMHz": 30,
+    "UndervoltMaxPerformanceLossRatio": 0.03
+  },
+  "Stress": {
+    "DefaultMinutes": 10,
+    "MemoryTestMaxPercentOfAvailable": 70
+  }
+}
