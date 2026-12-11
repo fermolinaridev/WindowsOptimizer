@@ -61,7 +61,7 @@ RestoreHardwareDefaults.bat                          :: EMERGÊNCIA: restaura as
 ```
 
 Ações disponíveis: `Menu`, `Diagnose`, `Recommended`, `Balanced`, `Gaming`, `Competitive`, `Restore`, `Snapshot`, `ListOptimizations`, `RestoreHardware`, `HardwareReport`, `HardwareMonitor`.
-Opções: `-DryRun` (simulação) e `-NonInteractive` (toda pergunta é respondida como **não**).
+Opções: `-DryRun` (simulação), `-NonInteractive` (toda pergunta é respondida como **não**) e `-ClassicMenu` (menu numerado em vez da tela de gerenciamento).
 
 > O `.bat` usa `-ExecutionPolicy Bypass` **apenas para o próprio processo**. A política de execução do sistema não é alterada.
 
@@ -80,6 +80,37 @@ Opções: `-DryRun` (simulação) e `-NonInteractive` (toda pergunta é respondi
 ---
 
 ## Menu principal
+
+Ao abrir o `WindowsOptimizer.bat`, aparece a **tela de gerenciamento** no próprio console:
+
+```
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ WINDOWS GAMING OPTIMIZER v1.1.0   Windows 11 ...        ADMIN  SIMULAÇÃO 10:25║
+║ CPU AMD Ryzen 5 5625U ...               GPU AMD Radeon (TM) Graphics           ║
+║ RAM ██████████░░  81% 12,5/15,4 GB | C: 54% livre | Energia: ... | Hardware: Stock║
+╠══════════════════════════════════════╦═══════════════════════════════════════╣
+║ DIAGNÓSTICO E PERFIS                 ║ HARDWARE: MONITOR E AJUSTES            ║
+║▶ 01  Diagnóstico completo            ║  17  Hardware Monitor (tempo real)     ║
+║  02  Otimização automática           ║  18  GPU Overclock                     ║
+║  ...                                 ║  ...                                   ║
+╠══════════════════════════════════════╩═══════════════════════════════════════╣
+║ 01  Diagnóstico completo do computador: descrição da opção selecionada...      ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║ ↑↓←→ navegar  Enter abrir  01-30 atalho  S simulação  R atualizar  C clássico  Q sair║
+╚══════════════════════════════════════════════════════════════════════════════╝
+```
+
+| Tecla | Ação |
+|---|---|
+| ↑ ↓ / ← → | navega nas opções / troca de coluna |
+| Enter | abre a opção selecionada |
+| 0 1 … 3 0 | digite o número da opção (ex.: `1` `7` = 17) para selecioná-la |
+| S | liga/desliga o **modo simulação** para todas as opções (selo SIMULAÇÃO no topo) |
+| R | atualiza o painel de status (RAM, disco, plano de energia, estado do hardware) |
+| C | muda para o menu numerado clássico |
+| Q / Esc | sair |
+
+A tela exige pelo menos **80×29** caracteres (cabe na janela padrão 120×30). Com janela menor, entrada redirecionada (scripts) ou `-ClassicMenu`/variável `WO_CLASSIC_MENU=1`, é usado o menu numerado clássico, com as mesmas opções.
 
 | Opção | Descrição |
 |---|---|
@@ -472,6 +503,7 @@ modules/
   AutoTuning.ps1            Busca incremental e scanner de overclock
   Undervolt.ps1             Scanners de eficiência/undervolt
   GameProfiles.ps1          Perfis de hardware e Game Profile Engine
+  UI.ps1                    Tela de gerenciamento (TUI) e tabela única de opções do menu
 native/
   NVIDIA/NvmlBridge.cs      NVML (leitura/escrita documentadas)
   AMD/AdlBridge.cs          ADL (telemetria)
@@ -548,6 +580,8 @@ Depois, opcionalmente, inclua o id em `config/profiles.json` e rode os testes (e
 | Problema | Solução |
 |---|---|
 | Acentos aparecem errados | Os `.ps1` devem estar em UTF-8 **com BOM**. Se editou um arquivo, salve-o com BOM (os testes acusam). |
+| Bordas da tela aparecem como `?` ou blocos | A fonte do console não tem caracteres de moldura (fontes "raster" antigas). Use Consolas/Cascadia nas propriedades da janela ou o Windows Terminal, ou pressione C para o menu clássico. |
+| A tela não aparece | A janela tem menos de 80×29: aumente-a, maximize ou use o menu clássico. |
 | "Elevação recusada" | Aceite o UAC, ou use `WindowsOptimizer.bat --no-elevate` para somente leitura/simulação. |
 | "execução de scripts foi desabilitada" | Execute sempre pelo `.bat` (ele usa `-ExecutionPolicy Bypass` só no processo). Se uma GPO impõe `AllSigned`, a ferramenta não poderá rodar. |
 | Ponto de restauração não criado | Ative a Proteção do Sistema na unidade C: (a ferramenta oferece) ou continue apenas com o journal. |
