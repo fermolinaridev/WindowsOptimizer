@@ -24,12 +24,13 @@ Ferramenta de linha de comando (PowerShell + Batch) para **diagnosticar e otimiz
 10. [Memória e armazenamento](#memória-e-armazenamento)
 11. [Backup, logs e restauração](#backup-logs-e-restauração)
 12. [Benchmark e comparação de resultados](#benchmark-e-comparação-de-resultados)
-13. [O que esta ferramenta NÃO faz](#o-que-esta-ferramenta-não-faz)
-14. [Estrutura do projeto](#estrutura-do-projeto)
-15. [Testes](#testes)
-16. [Como adicionar uma otimização](#como-adicionar-uma-otimização)
-17. [Solução de problemas](#solução-de-problemas)
-18. [Referências oficiais](#referências-oficiais)
+13. [Motor de hardware (opções 17–30)](#motor-de-hardware-opções-1730)
+14. [O que esta ferramenta NÃO faz](#o-que-esta-ferramenta-não-faz)
+15. [Estrutura do projeto](#estrutura-do-projeto)
+16. [Testes](#testes)
+17. [Como adicionar uma otimização](#como-adicionar-uma-otimização)
+18. [Solução de problemas](#solução-de-problemas)
+19. [Referências oficiais](#referências-oficiais)
 
 ---
 
@@ -54,9 +55,12 @@ WindowsOptimizer.bat -Action ListOptimizations       :: catálogo + estado atual
 WindowsOptimizer.bat -Action Snapshot                :: coleta métricas medidas (antes/depois)
 WindowsOptimizer.bat -Action Restore                 :: menu de restauração
 WindowsOptimizer.bat --no-elevate -Action Diagnose   :: sem administrador (somente leitura/simulação)
+WindowsOptimizer.bat -Action HardwareReport          :: matriz de compatibilidade de hardware
+WindowsOptimizer.bat -Action HardwareMonitor         :: monitor de sensores em tempo real
+RestoreHardwareDefaults.bat                          :: EMERGÊNCIA: restaura as configurações de hardware
 ```
 
-Ações disponíveis: `Menu`, `Diagnose`, `Recommended`, `Balanced`, `Gaming`, `Competitive`, `Restore`, `Snapshot`, `ListOptimizations`.
+Ações disponíveis: `Menu`, `Diagnose`, `Recommended`, `Balanced`, `Gaming`, `Competitive`, `Restore`, `Snapshot`, `ListOptimizations`, `RestoreHardware`, `HardwareReport`, `HardwareMonitor`.
 Opções: `-DryRun` (simulação) e `-NonInteractive` (toda pergunta é respondida como **não**).
 
 > O `.bat` usa `-ExecutionPolicy Bypass` **apenas para o próprio processo**. A política de execução do sistema não é alterada.
@@ -299,6 +303,114 @@ Boas práticas: mesma cena/rota, mesmas configurações gráficas, 60 s ou mais,
 
 ---
 
+## Motor de hardware (opções 17–30)
+
+> ⚠️ **Overclock, undervolt e testes de estresse podem causar travamentos, reinicializações, corrupção ou perda de dados, e podem afetar a garantia** conforme a política do fabricante. A ferramenta exige o aceite explícito (`ACEITO`) antes de qualquer ajuste ou carga, nunca altera tensão, nunca desativa proteções térmicas/elétricas e reverte automaticamente ao detectar instabilidade, quando tecnicamente possível.
+
+### Menu
+
+| Opção | Função |
+|---|---|
+| **[17] Hardware Monitor** | Painel em tempo real (Q sai): uso/frequência efetiva/limitação/temperatura/consumo da CPU, uso/clocks/temperatura/hotspot/VRAM/consumo/limite/ventoinha da GPU, RAM, VRAM, ventoinhas, FPS/frametime (PresentMon), alertas do watchdog. Exporta CSV e JSON em `benchmarks\`. |
+| **[18] GPU Overclock** | Matriz de capacidades da GPU e, onde houver FULL SUPPORT, core/memory offset, power limit, temperature limit, travamento de clock, restauração dos padrões do driver e salvamento como perfil. |
+| **[19] CPU Overclock** | Plataforma (placa, chipset, BIOS), capacidades, modo de boost e frequência máxima (Windows), frequências por núcleo e instruções específicas de BIOS/XTU/Ryzen Master. |
+| **[20] RAM Tuning** | Canal (single/dual), frequência nominal/efetiva, tensão (indicador de XMP/EXPO), CL nominal, latência em ns, gargalos, WHEA, teste de padrões e Diagnóstico de Memória do Windows. |
+| **[21] Automatic Overclock Scanner** | Busca incremental de offset de core/memória (GPU NVIDIA) com teste por passo, margem e validação longa. |
+| **[22] Automatic Undervolt Scanner** | Eficiência da CPU (limite de frequência) e undervolt da GPU NVIDIA (clock travado + offset), aceitando no máximo 3% de perda medida. |
+| **[23] Fan Control** | Velocidade fixa e curvas (Silencioso, Equilibrado, Desempenho ou personalizadas) para GPUs NVIDIA; instruções de BIOS para as demais ventoinhas. |
+| **[24] Power Limit Control** | Power limit de GPU NVIDIA, boost/frequência máxima da CPU e instruções de PL1/PL2/PPT/TDC/EDC. |
+| **[25] Hardware Performance Profiles** | STOCK, ECO, SILENT, GAMING, PERFORMANCE, COMPETITIVE, MAX PERFORMANCE e CUSTOM: aplicar, simular, detalhar, validar, exportar e importar. |
+| **[26] Stress Test** | CPU (cálculo verificado), RAM (padrões), térmico, estabilidade, GPU/VRAM/combinado (ferramentas externas), benchmark de CPU e configuração das ferramentas. |
+| **[27] Game Profiles** | Associa executáveis a perfis e aplica automaticamente apenas perfis autorizados e validados enquanto o monitor de jogos estiver ativo. |
+| **[28] Comparar benchmarks** | Compara dois resultados do mesmo tipo salvos em `benchmarks\` (somente valores medidos). |
+| **[29] Restaurar configurações de hardware** | Simulação opcional e restauração de todas as sessões de hardware + padrões do driver. |
+| **[30] Relatório de compatibilidade** | Matriz componente × funcionalidade × suporte, salva em `logs\Compatibilidade_*.md/.json`. |
+
+### Classificação de suporte
+
+Cada funcionalidade de cada componente é **sondada** no hardware real e classificada como:
+
+| Classe | Significado |
+|---|---|
+| **FULL SUPPORT** | leitura e alteração por interface oficial documentada |
+| **READ ONLY** | somente monitoramento |
+| **EXTERNAL TOOL REQUIRED** | exige ferramenta externa compatível (Afterburner, Adrenalin, Intel Graphics Software, XTU, Ryzen Master, HWiNFO, PresentMon…) |
+| **BIOS REQUIRED** | exige configuração na BIOS/UEFI (instruções específicas são fornecidas) |
+| **UNSUPPORTED** | indisponível para o hardware detectado (ex.: CPU bloqueada, Ryzen de notebook sem PBO, GPU integrada) |
+
+### Pesquisa das interfaces e decisões
+
+| Fabricante | Interface | Resultado |
+|---|---|---|
+| NVIDIA | **NVML** (`nvml.dll`, instalada com o driver) | **Implementada.** Leitura completa; escrita de power limit, offsets V/F de core e memória, travamento de clocks, ventoinhas (`_v2`) e limite acústico de temperatura. Sem controle de tensão. |
+| NVIDIA | NVAPI pública | As funções de curva tensão/frequência não fazem parte do SDK público → curva V/F e undervolt por tensão: **EXTERNAL TOOL REQUIRED** (MSI Afterburner). |
+| NVIDIA | nvidia-smi | Mesma base da NVML; a NVML direta permite detectar capacidade por função. |
+| AMD | **ADL SDK** (`atiadlxx.dll`) | **Implementada (somente leitura)** e **validada em hardware real**: clocks, temperaturas (edge, hotspot, memória, CPU em APUs), potência, atividade, ventoinha, status de throttling. |
+| AMD | ADLX | API C++ baseada em interfaces; ajuste fica no **AMD Software: Adrenalin** (EXTERNAL TOOL REQUIRED). |
+| AMD | Ryzen Master / SDK | SDK oficial é apenas de monitoramento e exige o Ryzen Master; PBO, Curve Optimizer, PPT/TDC/EDC → **BIOS REQUIRED** ou Ryzen Master. |
+| Intel | IGCL (`ControlLib.dll`) | Não implementada (sem hardware Arc para validar); ajuste via **Intel Graphics Software**. |
+| Intel | XTU | Sem API pública documentada → **EXTERNAL TOOL REQUIRED** / **BIOS REQUIRED**. |
+| Windows | Gerenciamento de energia do processador (PPM) | **FULL SUPPORT** para modo de boost (`PERFBOOSTMODE`) e frequência máxima (`PROCFREQMAX`) — documentados pela Microsoft. |
+| Windows | Contadores *Processor Information*, *GPU Engine/Adapter Memory*, *Energy Meter* | Frequência efetiva, % de limitação pelo firmware (throttling), uso/VRAM de qualquer GPU e potência RAPL quando exposta. |
+| Terceiros | **HWiNFO** (memória compartilhada, opcional) | Temperaturas/potência/ventoinhas da placa sem instalarmos driver. |
+
+As pontes nativas são arquivos C# em `native\` compilados em tempo de execução pelo próprio PowerShell 5.1 — sem executáveis, instaladores ou downloads. **Rejeitado:** qualquer driver de acesso direto ao hardware (ex.: WinRing0), leitura/escrita de MSRs, SMBus ou memória física (os testes verificam). Detalhes: [`native/README.md`](native/README.md).
+
+### Sensores e honestidade dos dados
+
+Cada métrica informa sua fonte. Sem fonte confiável, o monitor exibe **N/A** — nenhum valor é estimado. Exemplo validado nesta máquina de desenvolvimento (Ryzen 5 5625U): frequência efetiva via contadores do Windows, temperatura da CPU e potência do APU via ADL, temperatura/clock da GPU via ADL; hotspot, ventoinhas e FPS = N/A (exigiriam HWiNFO/PresentMon).
+
+### Watchdog e segurança
+
+- Limites em `config\hardware-limits.json` (CPU 90/95 °C, GPU 83/88 °C, hotspot 105 °C, VRAM 100 °C, energia da GPU 103% do limite, piso de ventoinha 30%, 100% de ventoinha a 85 °C). O limite de desaceleração reportado pela GPU tem prioridade quando for menor.
+- Interrupção imediata e reversão quando: limite atingido; **sensor obrigatório indisponível** (nada é testado "às cegas"); erro de cálculo/memória na carga verificada; evento WHEA/TDR/Xid/LiveKernelEvent; processo de carga encerrado inesperadamente; tecla Q.
+- Todo ajuste de hardware cria uma **sessão de backup da categoria Hardware** (journal com o valor original + `baseline\hardware.json`) e é validado lendo o valor de volta.
+- **Recuperação após reinício inesperado:** antes de algo experimental, o estado é gravado em `profiles\.hardware-state.json`. Na próxima execução, se o computador reiniciou no meio da operação, a ferramenta mostra os eventos (Kernel-Power 41, WHEA…), marca o perfil como instável e oferece a restauração. Nada é reaplicado sozinho.
+- **Nenhum perfil é aplicado na inicialização do Windows** (não são criadas tarefas nem serviços). Ajustes de GPU via driver não persistem após reiniciar.
+- **Modo de emergência:** `RestoreHardwareDefaults.bat` (independente do menu) reverte todas as sessões de hardware e devolve GPUs NVIDIA aos padrões do driver (offsets 0, power limit padrão, clocks e ventoinhas automáticos).
+
+### Scanners automáticos
+
+Algoritmo (`Invoke-WOIncrementalSearch`): registra o original → mede a linha de base → aplica um pequeno passo → testa sob carga supervisionada → **aprova**, **rejeita** (instabilidade ou regressão de desempenho, sinal de *clock stretching*/correção de erros) ou **aborta** (limite/sensor/usuário: volta imediatamente ao valor original) → aplica margem de segurança → **validação prolongada** (15 min por padrão; recua um passo se falhar) → mostra apenas a diferença **medida** → pede autorização para salvar.
+
+- **Overclock (GPU NVIDIA):** offsets de core (+15 MHz/passo) e memória (+50 MHz/passo) até o menor entre o máximo do driver e o teto configurado. Desempenho medido por FPS médio (PresentMon) ou, sem PresentMon, pelo clock médio sob carga (informado como tal). Carga: ferramenta externa automatizável (ex.: FurMark 2). **Artefatos visuais não são detectáveis automaticamente** — observe a tela.
+- **Overclock de CPU:** sem API documentada no Windows para multiplicadores → BIOS/XTU/Ryzen Master, com instruções.
+- **Undervolt/eficiência:** CPU — menor limite de frequência com perda ≤ 3% (reduz tensão efetiva, temperatura e consumo); GPU NVIDIA — clock máximo travado (fase 1) e offset positivo com o clock travado (fase 2, mesma técnica da curva no Afterburner). Undervolt por tensão de CPU: Curve Optimizer/offset na BIOS.
+- Um teste de minutos **não** garante estabilidade definitiva — a ferramenta avisa isso em todo resultado.
+
+### Perfis de hardware
+
+Derivados do **próprio hardware** (percentuais do power limit padrão do firmware e resultados validados nesta máquina em `profiles\hardware\scanner-results.json`; validações ficam inválidas se CPU/GPU mudarem e geram aviso se a BIOS mudar). Não há valores universais de overclock.
+
+| Perfil | Configuração |
+|---|---|
+| STOCK | reverte todas as alterações de hardware + padrões do driver |
+| ECO | boost eficiente, limite de frequência validado (se houver), GPU a 80% do power limit padrão, undervolt validado |
+| SILENT | boost eficiente, GPU a 70% do power limit, curva de ventoinha Silencioso (100% até 85 °C) |
+| GAMING | clocks/limites de fábrica, boost agressivo, ventoinha automática |
+| PERFORMANCE | offsets validados **menos um passo** de margem, power limit máximo permitido pelo firmware |
+| COMPETITIVE | PERFORMANCE + curva Desempenho (evita perda de boost por temperatura → frametime mais consistente) |
+| MAX PERFORMANCE | maior resultado validado pelo scanner, sem margem extra (indisponível sem validação) |
+| CUSTOM | salvos do estado atual ou importados; importados entram **não validados** |
+
+Exportação/importação em JSON (`Format: WindowsOptimizer.HardwareProfile/1`) com validação de chaves e faixas — chaves desconhecidas (ex.: tensão) são recusadas. "Validar perfil" aplica o perfil e roda carga supervisionada; falha marca o perfil como **instável** e restaura os padrões.
+
+### Game Profile Engine
+
+Consulta apenas a **lista de processos** a cada 2 s (sem injeção, leitura de memória, hooks ou overlays — compatível com anticheats). Ao detectar um jogo associado, aplica o perfil **somente** se ele foi autorizado pelo usuário, não está marcado como instável e, se tiver overclock, foi validado. Ao fechar o jogo, volta ao perfil padrão (STOCK por padrão). Curvas de ventoinha do perfil ficam ativas enquanto o monitor roda; o watchdog verifica os sensores a cada 5 s e faz restauração de emergência se um limite for atingido. Sugestões: Counter-Strike 2 e Valorant → COMPETITIVE; Cyberpunk 2077 → PERFORMANCE; ambiente de desenvolvimento → SILENT/STOCK.
+
+### Testes de estresse
+
+Internos (sem dependências): **CPU** — cada thread repete uma carga determinística (inteiros + ponto flutuante) e compara com a referência; divergência = erro de cálculo (como o Prime95). **RAM** — padrões endereço-como-dado, inverso, alternado e aleatório com semente, limitado a 70% da RAM livre (complementar a MemTest86/TestMem5). Externos opcionais (`config\stress-tools.json`, nunca baixados): FurMark 2 e Prime95 (automatizados por linha de comando documentada), Cinebench (pontuação lida do console quando disponível), OCCT e Superposition (abertos para uso manual com o watchdog ativo), PresentMon e CapFrameX. Carga combinada CPU+GPU **nunca** é padrão e exige confirmação `SIM`.
+
+### Limitações conhecidas desta entrega
+
+- A escrita via NVML (GPUs NVIDIA) segue a referência oficial, compila e trata a ausência do driver, mas **não foi executada em uma GPU NVIDIA** (a máquina de desenvolvimento tem apenas GPU AMD integrada). Comece pela simulação e por valores pequenos.
+- Nenhum overclock, undervolt ou teste de carga real foi executado durante o desenvolvimento, conforme solicitado; a lógica dos scanners foi validada com backends simulados.
+- Timings detalhados de RAM exigem CPU-Z/HWiNFO (leitura do SPD precisa de driver).
+
+---
+
 ## O que esta ferramenta NÃO faz
 
 Ajustes populares em tutoriais e "otimizadores" que foram **rejeitados** por serem placebo, obsoletos, arriscados ou prejudiciais (os testes verificam automaticamente que esses termos não aparecem no código):
@@ -323,7 +435,9 @@ Ajustes populares em tutoriais e "otimizadores" que foram **rejeitados** por ser
 | Limpar caches de shader | Força recompilação → stutter. |
 | Remover Edge/WebView2, Store, Xbox, runtimes | Quebra aplicativos, jogos e a própria Store. |
 | Baixar/executar scripts, drivers ou ferramentas | A ferramenta nunca baixa nada. |
-| Overclock/undervolt/limites de energia | Fora do escopo seguro de automação. |
+| Aumentar tensão, desbloquear CPUs/plataformas bloqueadas, contornar "Undervolt Protection"/CFG Lock | Riscos de dano e violação de proteções do fabricante. O motor de hardware nunca altera tensão diretamente. |
+| Drivers de acesso direto ao hardware (WinRing0 e similares), MSRs, SMBus | Vetores conhecidos de vulnerabilidade; os testes verificam a ausência desses acessos. |
+| Aplicar overclock na inicialização do Windows | Um perfil instável poderia impedir o uso do sistema; perfis só são aplicados manualmente ou pelo Game Profile Engine em execução. |
 
 ---
 
@@ -331,6 +445,7 @@ Ajustes populares em tutoriais e "otimizadores" que foram **rejeitados** por ser
 
 ```
 WindowsOptimizer.bat        Ponto único de entrada (elevação UAC automática)
+RestoreHardwareDefaults.bat Modo de emergência: restaura as configurações de hardware
 Main.ps1                    Menu, perfis e orquestração
 modules/
   Core.ps1                  Estado, log, console, catálogo, motor de execução e primitivas Set-WO* com journal/validação
@@ -345,11 +460,33 @@ modules/
   Backup.ps1                Sessões, journal, baseline, ponto de restauração
   Restore.ps1               Rollback por sessão (idempotente)
   Benchmark.ps1             Snapshots, importação PresentMon/CapFrameX, métricas e comparações
+  HardwareSafety.ps1        Pontes nativas, termo de risco, limites, eventos, recuperação, matriz de compatibilidade
+  Watchdog.ps1              Avaliação de amostras e supervisão de cargas (interrupção/reversão)
+  HardwareMonitor.ps1       Sensores (Windows, NVML, ADL, HWiNFO, PresentMon) e painel em tempo real
+  GPUOverclock.ps1          Capacidades por GPU, primitivas NVML com journal, reversões
+  CPUOverclock.ps1          Plataforma, capacidades, boost/frequência (PPM), instruções de BIOS
+  RAMTuning.ps1             Diagnóstico de RAM, teste de padrões, Diagnóstico de Memória do Windows
+  FanControl.ps1            Curvas de ventoinha (validação, histerese, failsafe)
+  PowerControl.ps1          Limites de energia de GPU/CPU
+  StressTest.ps1            Testes internos/externos, benchmarks e comparação
+  AutoTuning.ps1            Busca incremental e scanner de overclock
+  Undervolt.ps1             Scanners de eficiência/undervolt
+  GameProfiles.ps1          Perfis de hardware e Game Profile Engine
+native/
+  NVIDIA/NvmlBridge.cs      NVML (leitura/escrita documentadas)
+  AMD/AdlBridge.cs          ADL (telemetria)
+  Common/HwInfoReader.cs    Memória compartilhada do HWiNFO (opcional)
+  Common/StressKernels.cs   Cargas verificadas de CPU e RAM
+  Intel/README.md           Pesquisa IGCL/XTU
+profiles/                   Perfis de hardware, curvas, resultados validados, game profiles, estado (runtime)
+benchmarks/                 Resultados de testes, scanners e exportações do monitor (runtime)
 config/
   profiles.json             Perfis Balanced / Gaming / Competitive
   settings.json             Destinos de ping, DNS, limiar de stutter, idade dos temporários, softwares conhecidos
   debloat.json              Apps candidatos e tarefas agendadas avaliadas
   protected.json            Apps, serviços, anticheats e itens de inicialização protegidos
+  hardware-limits.json      Limites térmicos/elétricos e parâmetros dos scanners
+  stress-tools.json         Ferramentas externas opcionais (caminhos, argumentos documentados)
 backups/                    Sessões de backup (geradas em tempo de execução)
 logs/                       Logs, relatórios, transcrições e snapshots
 tests/
@@ -380,7 +517,8 @@ Os testes são **não destrutivos**: usam uma raiz temporária para logs/backups
 - **Regras de hardware** (com hardware simulado): plano de energia (notebook, Modern Standby, VM, X3D), core parking (híbrida, X3D), HAGS (GPU, WDDM, build), telemetria (Insider, edição), WDDM pela versão do driver; detecção real somente leitura.
 - **Backup/restauração**: simulação não altera; alteração sem sessão é bloqueada; journal + rollback de DWORD/String/Binary/valor novo/chave nova; idempotência; motor (simulação, aplicação, validação, bloqueio de dependentes, reexecução sem efeito, rollback).
 - **Utilitários e benchmark**: jitter/perda, percentis, 1%/0,1% lows e stutter com dados sintéticos de resultado conhecido, importação PresentMon 1.x/2.x e CapFrameX, classificação CPU/GPU-bound, segurança da limpeza.
-- **Integração**: `Main.ps1` em subprocesso; **simulação completa do perfil Competitive verificando que registro, plano de energia e backups permanecem inalterados**.
+- **Integração**: `Main.ps1` em subprocesso; **simulação completa do perfil Competitive verificando que registro, plano de energia e backups permanecem inalterados**; relatório de compatibilidade; restauração de hardware em simulação sem alterações.
+- **Motor de hardware**: pontes nativas sem acesso direto a hardware, sem drivers e sem funções de tensão; compilação e degradação segura sem driver; matriz com as 5 classificações; ajustes de CPU em simulação sem alterar o plano; watchdog (temperatura, energia, sensor ausente); curvas de ventoinha (validação, interpolação, histerese, failsafe); decisões e busca incremental do scanner com backend simulado (instabilidade, margem, validação, aborto por limite voltando ao original, undervolt com perda máxima); canal/CL/XMP da RAM; perfis (autorização, validação de configurações, exportação/importação); recuperação após reinício; ponto de extensão de rollback; kernels de CPU/RAM em execuções curtas; configuração de ferramentas externas.
 
 Para pular os testes de integração (mais lentos): `.\tests\Run-Tests.ps1 -SkipIntegration`.
 
