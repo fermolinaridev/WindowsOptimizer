@@ -28,7 +28,7 @@ function Initialize-WOEnvironment {
 
     $global:WO = @{
         TestMode       = [bool]$TestMode
-        Version        = '1.0.0'
+        Version        = '1.1.0'
         Root           = $Root
         ModulesDir     = Join-Path $Root 'modules'
         ConfigDir      = Join-Path $Root 'config'
