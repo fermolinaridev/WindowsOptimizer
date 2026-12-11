@@ -154,7 +154,12 @@ function Restore-WOJournalEntry {
             Add-WOManualNote -Area 'Restauração' -Text "Limpeza de arquivos temporários ($($d.Summary)) não é reversível (arquivos descartáveis)."
             return 'Manual'
         }
-        default { throw "Tipo de entrada desconhecido: $($Entry.Type)" }
+        default {
+            # Ponto de extensão: módulos de hardware definem Restore-WOHwEntry_<Tipo>.
+            $fn = "Restore-WOHwEntry_$($Entry.Type)"
+            if (Get-Command -Name $fn -CommandType Function -ErrorAction SilentlyContinue) { return (& $fn -Entry $Entry) }
+            throw "Tipo de entrada desconhecido: $($Entry.Type)"
+        }
     }
 }
 
@@ -214,7 +219,7 @@ function Get-WOJournalEntryDescription {
         'AppxDeprovisioned' { "pacote provisionado $($d.Name)" }
         'OneDriveUninstalled' { 'OneDrive' }
         'FileCleanup' { "limpeza de arquivos ($($d.Summary))" }
-        default { $Entry.Type }
+        default { if ($d -and $d.Label) { "$($d.Label)" } else { $Entry.Type } }
     }
 }
 
