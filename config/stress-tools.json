@@ -1,0 +1,45 @@
+{
+  "_comment": "Ferramentas externas OPCIONAIS. A ferramenta nunca baixa nada: instale-as pelos sites oficiais. 'Path' pode ser definido pelo menu [26] > Configurar ferramentas. 'Automated' = pode ser iniciada e encerrada pela linha de comando documentada; caso contrário, é apenas aberta e o watchdog monitora enquanto você executa o teste nela. {seconds}, {process} e {output} são substituídos em tempo de execução.",
+  "Tools": [
+    {
+      "Name": "PresentMon", "Type": "Capture", "Automated": true, "Path": "",
+      "Candidates": [ "%ProgramFiles%\\Intel\\PresentMon\\PresentMonConsoleApplication\\PresentMon*.exe", "%ProgramFiles%\\PresentMon\\PresentMon*.exe", "%USERPROFILE%\\Tools\\PresentMon*.exe", "%USERPROFILE%\\Downloads\\PresentMon*.exe" ],
+      "LiveArgs": "--process_name {process} --output_file \"{output}\" --stop_existing_session --terminate_on_proc_exit",
+      "Notes": "Captura de FPS/frametime (Intel, código aberto: github.com/GameTechDev/PresentMon). Requer administrador. Ajuste LiveArgs se usar PresentMon 1.x (parâmetros com um único hífen)."
+    },
+    {
+      "Name": "FurMark", "Type": "GPU", "Automated": true, "Path": "", "ProcessName": "furmark",
+      "Candidates": [ "%ProgramFiles%\\Geeks3D\\FurMark2_x64\\furmark.exe", "%ProgramFiles%\\Geeks3D\\FurMark2\\furmark.exe", "%ProgramFiles(x86)%\\Geeks3D\\FurMark2\\furmark.exe" ],
+      "Args": "--demo furmark-gl --width 1280 --height 720 --max-time {seconds}",
+      "Notes": "FurMark 2 (Geeks3D), linha de comando documentada. Carga de GPU muito pesada: use por períodos curtos."
+    },
+    {
+      "Name": "Superposition", "Type": "GPU", "Automated": false, "Path": "", "ProcessName": "superposition",
+      "Candidates": [ "%ProgramFiles%\\Unigine\\Superposition Benchmark\\superposition.exe" ],
+      "Notes": "UNIGINE Superposition: a versão gratuita não possui linha de comando; a ferramenta abre o programa e monitora enquanto você executa o benchmark."
+    },
+    {
+      "Name": "OCCT", "Type": "Combined", "Automated": false, "Path": "", "ProcessName": "OCCT",
+      "Candidates": [ "%ProgramFiles%\\OCCT\\OCCT.exe", "%LOCALAPPDATA%\\OCCT\\OCCT.exe", "%USERPROFILE%\\Downloads\\OCCT.exe" ],
+      "Notes": "OCCT: testes de CPU, VRAM, memória e fonte. Linha de comando apenas nas edições pagas; aberto para uso manual com o watchdog ativo."
+    },
+    {
+      "Name": "Prime95", "Type": "CPU", "Automated": true, "Path": "", "ProcessName": "prime95",
+      "Candidates": [ "%ProgramFiles%\\Prime95\\prime95.exe", "%USERPROFILE%\\Tools\\Prime95\\prime95.exe" ],
+      "Args": "-t",
+      "Notes": "Prime95 (-t inicia o teste de tortura com as opções salvas no prime.txt)."
+    },
+    {
+      "Name": "Cinebench", "Type": "Benchmark", "Automated": true, "Path": "", "ProcessName": "Cinebench",
+      "Candidates": [ "%ProgramFiles%\\Maxon Cinebench\\Cinebench.exe", "%ProgramFiles%\\Maxon\\Cinebench\\Cinebench.exe", "%USERPROFILE%\\Tools\\Cinebench*\\Cinebench.exe" ],
+      "Args": "g_CinebenchCpuXTest=true g_CinebenchMinimumTestDuration=1",
+      "ScoreRegex": "CB\\s+([\\d.]+)",
+      "Notes": "Cinebench R23/2024 (Maxon). A pontuação é lida da saída do console quando a versão a imprime; caso contrário, anote-a manualmente."
+    },
+    {
+      "Name": "CapFrameX", "Type": "Capture", "Automated": false, "Path": "",
+      "Candidates": [ "%ProgramFiles%\\CapFrameX\\CapFrameX.exe" ],
+      "Notes": "Capturas salvas pelo CapFrameX (JSON/CSV) podem ser importadas em [13] e [28]."
+    }
+  ]
+}
