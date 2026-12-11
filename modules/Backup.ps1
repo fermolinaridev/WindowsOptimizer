@@ -13,7 +13,7 @@
 #>
 
 function Start-WOBackupSession {
-    param([string] $Reason = 'Otimização', [switch] $SkipRestorePoint)
+    param([string] $Reason = 'Otimização', [switch] $SkipRestorePoint, [switch] $SkipBaseline, [ValidateSet('Windows', 'Hardware')] [string] $Category = 'Windows')
     if ($global:WO.Session) { return $true }
     try {
         $id = Get-Date -Format 'yyyyMMdd_HHmmss'
@@ -35,11 +35,11 @@ function Start-WOBackupSession {
         }
         $global:WO.Session = $session
         Save-WOJournal
-        Save-WOSessionInfo -Extra @{ Computer = $env:COMPUTERNAME; User = $env:USERNAME; OS = if ($hw) { "$($hw.OS.Caption) $($hw.OS.Build).$($hw.OS.UBR)" } else { '' }; ToolVersion = $global:WO.Version }
+        Save-WOSessionInfo -Extra @{ Computer = $env:COMPUTERNAME; User = $env:USERNAME; OS = if ($hw) { "$($hw.OS.Caption) $($hw.OS.Build).$($hw.OS.UBR)" } else { '' }; ToolVersion = $global:WO.Version; Category = $Category }
         Write-WOStatus -Status INFO -Message "Sessão de backup criada: $path"
 
         if ($global:WO.TestMode) { return $true }
-        Save-WOBaseline -Path (Join-Path $path 'baseline')
+        if (-not $SkipBaseline) { Save-WOBaseline -Path (Join-Path $path 'baseline') }
 
         if (-not $SkipRestorePoint) {
             $rp = New-WORestorePoint -Description "WindowsOptimizer $($session.Id) - $Reason"
