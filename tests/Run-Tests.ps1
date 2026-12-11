@@ -80,6 +80,14 @@ if (-not $SkipIntegration) {
         }
     }
 }
+if (-not $SkipIntegration) {
+    $cases += @{ Group = 'Integração'; Name = 'Menu clássico (entrada redirecionada) abre e encerra com 0'; Test = {
+            $out = '0' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $global:WOTestProjectRoot 'Main.ps1') -DryRun 2>&1
+            Assert-Equal 0 $LASTEXITCODE "Saída: $($out | Select-Object -Last 5)"
+            Assert-True (($out -join "`n") -match '\[30\] Relatório de compatibilidade') 'Menu clássico exibido'
+        }
+    }
+}
 if ($Group) { $cases = @($cases | Where-Object { $_.Group -eq $Group }) }
 
 Write-Host ''
