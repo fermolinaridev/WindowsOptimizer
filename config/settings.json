@@ -1,0 +1,48 @@
+{
+  "PingTargets": [
+    { "Label": "Cloudflare", "Host": "1.1.1.1" },
+    { "Label": "Google", "Host": "8.8.8.8" }
+  ],
+  "PingCount": 30,
+  "SnapshotPingCount": 20,
+  "DnsTestDomains": [
+    "www.microsoft.com",
+    "www.google.com",
+    "store.steampowered.com",
+    "www.epicgames.com",
+    "discord.com",
+    "www.cloudflare.com"
+  ],
+  "DnsProviders": [
+    { "Name": "Cloudflare", "IPv4": [ "1.1.1.1", "1.0.0.1" ], "IPv6": [ "2606:4700:4700::1111", "2606:4700:4700::1001" ] },
+    { "Name": "Google Public DNS", "IPv4": [ "8.8.8.8", "8.8.4.4" ], "IPv6": [ "2001:4860:4860::8888", "2001:4860:4860::8844" ] },
+    { "Name": "Quad9", "IPv4": [ "9.9.9.9", "149.112.112.112" ], "IPv6": [ "2620:fe::fe", "2620:fe::9" ] },
+    { "Name": "OpenDNS", "IPv4": [ "208.67.222.222", "208.67.220.220" ], "IPv6": [ "2620:119:35::35", "2620:119:53::53" ] }
+  ],
+  "TempFileAgeDays": 2,
+  "StutterFactor": 2.5,
+  "KnownBackgroundSoftware": [
+    { "Process": "CompatTelRunner", "Category": "Telemetria", "Note": "Avaliador de compatibilidade do Windows: causa conhecida de picos de CPU/disco. Veja [10] Debloat (item experimental)." },
+    { "Process": "Widgets", "Category": "Windows", "Note": "Painel de Widgets mantém WebView carregando notícias em segundo plano. Veja [10] Debloat." },
+    { "Process": "PhoneExperienceHost", "Category": "Windows", "Note": "Phone Link sincronizando em segundo plano." },
+    { "Process": "OneDrive", "Category": "Sincronização", "Note": "Sincronização pode usar disco e rede durante o jogo. Pause a sincronização ou desative a inicialização automática." },
+    { "Process": "iCUE", "Category": "RGB/Periféricos", "Note": "Polling de sensores/RGB: algumas versões causam picos de latência DPC. Mantenha atualizado ou feche durante jogos." },
+    { "Process": "ArmouryCrate*", "Category": "RGB/Periféricos", "Note": "Serviços ASUS (Aura/Armoury Crate) são fonte comum de overhead em segundo plano." },
+    { "Process": "LightingService", "Category": "RGB/Periféricos", "Note": "ASUS Aura LightingService: conhecido por uso de CPU em segundo plano." },
+    { "Process": "SignalRgb", "Category": "RGB/Periféricos", "Note": "Efeitos RGB sincronizados com a tela usam captura de vídeo contínua." },
+    { "Process": "NZXT CAM", "Category": "Monitoramento", "Note": "Overlay e polling de sensores; feche durante jogos se notar stutter." },
+    { "Process": "HWiNFO*", "Category": "Monitoramento", "Note": "Intervalo de polling curto pode causar stutter; use 2000 ms ou mais." },
+    { "Process": "aida64", "Category": "Monitoramento", "Note": "Polling de sensores pode causar picos de latência." },
+    { "Process": "wallpaper32", "Category": "Papel de parede", "Note": "Wallpaper Engine: configure para pausar quando outro aplicativo estiver em tela cheia/foco." },
+    { "Process": "wallpaper64", "Category": "Papel de parede", "Note": "Wallpaper Engine: configure para pausar quando outro aplicativo estiver em tela cheia/foco." },
+    { "Process": "Lively", "Category": "Papel de parede", "Note": "Papel de parede animado consome GPU; configure pausa em tela cheia." },
+    { "Process": "Overwolf", "Category": "Overlay", "Note": "Overlays injetam no jogo; desative os que não usa." },
+    { "Process": "NVIDIA Share", "Category": "Overlay/Gravação", "Note": "Overlay da NVIDIA: desative Instant Replay se não usar." },
+    { "Process": "RazerCentralService", "Category": "RGB/Periféricos", "Note": "Razer Synapse: mantenha atualizado; módulos não usados podem ser removidos." },
+    { "Process": "lghub_agent", "Category": "RGB/Periféricos", "Note": "Logitech G HUB: mantenha atualizado." },
+    { "Process": "ms-teams", "Category": "Comunicação", "Note": "Microsoft Teams em segundo plano consome RAM e CPU." },
+    { "Process": "EpicGamesLauncher", "Category": "Launcher", "Note": "Launcher aberto em segundo plano; feche se não estiver jogando pela Epic." },
+    { "Process": "AnyDesk", "Category": "Acesso remoto", "Note": "Software de acesso remoto em execução: verifique se é intencional." },
+    { "Process": "TeamViewer", "Category": "Acesso remoto", "Note": "Software de acesso remoto em execução: verifique se é intencional." }
+  ]
+}

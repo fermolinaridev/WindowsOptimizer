@@ -1,0 +1,75 @@
+{
+  "Balanced": {
+    "DisplayName": "BALANCED",
+    "Description": "Conservador e adequado para uso diário: corrige configurações fora do padrão recomendado, garante Modo de Jogo, TRIM e remove publicidade. Não altera o plano de energia.",
+    "Optimizations": [
+      "perf.gamemode",
+      "gpu.game-dvr-background",
+      "mem.compression-default",
+      "mem.pagefile-system-managed",
+      "storage.trim",
+      "storage.scheduled-optimize",
+      "net.autotuning-normal",
+      "net.rss-enable",
+      "debloat.suggestions",
+      "debloat.ads"
+    ]
+  },
+  "Gaming": {
+    "DisplayName": "GAMING",
+    "Description": "BALANCED + plano de energia de desempenho (somente desktops elegíveis), PCIe/USB sem economia de energia na tomada, HAGS, otimizações para jogos em janela, Ethernet sem desligamento por energia, Widgets e tarefas de telemetria desativados. Mantém compatibilidade com aplicativos e recursos do sistema.",
+    "Optimizations": [
+      "perf.gamemode",
+      "gpu.game-dvr-background",
+      "mem.compression-default",
+      "mem.pagefile-system-managed",
+      "storage.trim",
+      "storage.scheduled-optimize",
+      "net.autotuning-normal",
+      "net.rss-enable",
+      "debloat.suggestions",
+      "debloat.ads",
+      "power.plan",
+      "power.pcie-aspm-ac",
+      "power.usb-suspend-ac",
+      "power.disk-idle-ac",
+      "gpu.hags",
+      "gpu.windowed-optimizations",
+      "net.adapter-power-saving",
+      "debloat.widgets",
+      "debloat.telemetry-tasks"
+    ]
+  },
+  "Competitive": {
+    "DisplayName": "COMPETITIVE",
+    "Description": "GAMING + ajustes adicionais para consistência de frametime e latência: apps da Store em segundo plano bloqueados, efeitos visuais reduzidos, EEE desativado, pesquisa web do Iniciar e histórico de atividades desativados. Itens EXPERIMENTAIS (core parking, captura da Game Bar) pedem confirmação individual.",
+    "Optimizations": [
+      "perf.gamemode",
+      "gpu.game-dvr-background",
+      "mem.compression-default",
+      "mem.pagefile-system-managed",
+      "storage.trim",
+      "storage.scheduled-optimize",
+      "net.autotuning-normal",
+      "net.rss-enable",
+      "debloat.suggestions",
+      "debloat.ads",
+      "power.plan",
+      "power.pcie-aspm-ac",
+      "power.usb-suspend-ac",
+      "power.disk-idle-ac",
+      "gpu.hags",
+      "gpu.windowed-optimizations",
+      "net.adapter-power-saving",
+      "debloat.widgets",
+      "debloat.telemetry-tasks",
+      "perf.background-apps",
+      "perf.visual-effects",
+      "net.eee-off",
+      "debloat.web-search",
+      "debloat.activity-history",
+      "power.core-parking-ac",
+      "gpu.game-dvr-capture-off"
+    ]
+  }
+}

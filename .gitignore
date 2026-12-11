@@ -1,0 +1,5 @@
+# Dados gerados em tempo de execucao (especificos de cada computador)
+backups/*
+!backups/.gitkeep
+logs/*
+!logs/.gitkeep
