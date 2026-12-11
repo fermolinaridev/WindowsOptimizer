@@ -12,7 +12,7 @@
 $global:WOTestProjectRoot = Split-Path -Parent $PSScriptRoot
 $global:WOTestKey = 'HKCU:\Software\WindowsOptimizerTests'
 $global:WOTestModules = @('Hardware', 'Backup', 'Restore', 'Performance', 'GPU', 'Memory', 'Storage', 'Network', 'Services', 'Debloat', 'Benchmark',
-    'HardwareSafety', 'Watchdog', 'HardwareMonitor', 'GPUOverclock', 'CPUOverclock', 'RAMTuning', 'FanControl', 'PowerControl', 'StressTest', 'AutoTuning', 'Undervolt', 'GameProfiles')
+    'HardwareSafety', 'Watchdog', 'HardwareMonitor', 'GPUOverclock', 'CPUOverclock', 'RAMTuning', 'FanControl', 'PowerControl', 'StressTest', 'AutoTuning', 'Undervolt', 'GameProfiles', 'UI')
 
 function New-WOTestRoot {
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("WOTests_" + [guid]::NewGuid().ToString('N').Substring(0, 8))
